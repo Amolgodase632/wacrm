@@ -1,6 +1,7 @@
 import dns from 'node:dns'
 import { isIP, type LookupFunction } from 'node:net'
 import { Agent, buildConnector, fetch as undiciFetch } from 'undici'
+import { canPinConnections } from './runtime'
 import { isPrivateOrReservedIp, normalizedHostSet, type DeliverableUrlOptions } from './ssrf'
 
 export const BLOCKED_DESTINATION_CODE = 'ERR_BLOCKED_DESTINATION'
@@ -18,6 +19,15 @@ export class ResponseTooLargeError extends Error {
   constructor(readonly maxBytes: number) {
     super(`Response is larger than ${maxBytes} bytes`)
     this.name = 'ResponseTooLargeError'
+  }
+}
+
+export class PinnedFetchUnsupportedError extends Error {
+  readonly code = 'ERR_PINNED_FETCH_UNSUPPORTED'
+
+  constructor() {
+    super('This request is disabled on Cloudflare Workers: the destination address cannot be verified at connect time')
+    this.name = 'PinnedFetchUnsupportedError'
   }
 }
 
@@ -126,6 +136,11 @@ export async function pinnedFetch(
   init: PinnedFetchInit,
   options: PinnedFetchOptions = {},
 ): Promise<Response> {
+  if (!canPinConnections()) {
+    const err = new PinnedFetchUnsupportedError()
+    console.warn(`[pinned-fetch] ${err.message}`)
+    throw err
+  }
   const res = (await undiciFetch(url, {
     ...init,
     dispatcher: agentFor(options),

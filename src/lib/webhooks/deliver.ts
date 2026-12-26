@@ -26,6 +26,7 @@ import { decrypt } from '@/lib/whatsapp/encryption';
 import { buildSignatureHeader } from '@/lib/webhooks/sign';
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf';
 import { pinnedFetch } from '@/lib/webhooks/pinned-fetch';
+import { canPinConnections } from '@/lib/webhooks/runtime';
 import type { WebhookEvent } from '@/lib/webhooks/events';
 
 /** Per-endpoint HTTP timeout. Kept short — this runs in `after()`. */
@@ -91,6 +92,13 @@ async function deliverOne(
   payload: string,
   tsSeconds: number
 ): Promise<void> {
+  // A runtime that can't pin the connection sends nothing. Not counted as
+  // a failure: the endpoint did nothing wrong and must not auto-disable.
+  if (!canPinConnections()) {
+    console.warn('[webhooks] delivery skipped on this runtime for', row.id);
+    return;
+  }
+
   // SSRF guard: refuse to POST to a host that resolves to a private /
   // loopback / link-local address. Counts as a failure so a
   // misconfigured internal URL surfaces and eventually auto-disables.
