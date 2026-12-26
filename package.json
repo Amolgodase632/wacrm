@@ -41,7 +41,8 @@
     "secrets:reencrypt": "node scripts/require-node.mjs && node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/reencrypt-secrets.mts",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "cf:deploy": "opennextjs-cloudflare deploy"
+    "cf:deploy": "opennextjs-cloudflare deploy",
+    "cf:full": "npx -y supabase@3.8.0 db push --remote=\"postgresql://postgres.qpxfsejkpikmjgmpmcts:$SUPABASE_DB_PASSWORD@aws-0-ap-south-1.pooler.supabase.com:5432/postgres\" --yes --skip-vault && npm run cf:build"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
